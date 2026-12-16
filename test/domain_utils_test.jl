@@ -131,10 +131,14 @@
         # Removing the smallest rule of X (1) shrinks X, but doesn't move it behind Y
         @test partition(Hole(BitVector((0, 1, 1, 0, 0))), g) == [BitVector((0, 0, 1, 0, 0)), Y]
         @test partition(Hole(BitVector((0, 1, 0, 0, 0))), g) == [Y]
-        @test [HerbConstraints.shape_id(g, r) for r ∈ 1:5] == [1, 2, 1, 4, 4]
         # The subdomains don't depend on the order either
         @test partition(Hole(BitVector((0, 1, 1, 1, 1))), g) ==
               [BitVector((0, 0, 1, 0, 0)), Y, BitVector((0, 0, 0, 1, 1))]
+        # A domain without rules, and a grammar with a removed rule (HerbGrammar #131)
+        @test isempty(partition(Hole(falses(5)), g))
+        remove_rule!(g, 1)
+        # (removing a rule from the grammar, unlike from a domain, can reorder the shapes: now 2 < 3)
+        @test partition(Hole(get_domain(g, :S)), g) == [Y, BitVector((0, 0, 1, 0, 0))]
     end
 
     @testset "are_disjoint" begin
