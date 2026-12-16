@@ -71,22 +71,22 @@ end
     partition(hole::Hole, grammar::ContextSensitiveGrammar)::Vector{BitVector}
 
 Partition a [Hole](@ref) into subdomains grouped by childtypes and the parent type.
+
+Each subdomain holds the rules of the hole's domain that share one shape (the same type and the same child types).
+The subdomains are in the order of the grammar's shapes (`HerbGrammar.byshape`), i.e., ordered by the smallest rule
+index of their shape in the **grammar**, not in the hole's domain.
+So the order doesn't depend on which rules are left in the domain: removing rules (for example by a constraint)
+removes or shrinks subdomains, but never reorders the remaining ones.
+The top-down iterators rely on this for an order that doesn't depend on the constraints.
 """
 function partition(hole::Hole, grammar::ContextSensitiveGrammar)::Vector{BitVector}
-    domain = copy(hole.domain)
-    fixed_shaped_domains = []
-    while true
-        rule = findfirst(domain)
-        if isnothing(rule)
-            break
+    fixed_shaped_domains = BitVector[]
+    fixed_shaped_domain = similar(hole.domain) # buffer, to allocate only the subdomains that are returned
+    for shape ∈ byshape(grammar)
+        fixed_shaped_domain .= hole.domain .& shape
+        if any(fixed_shaped_domain)
+            push!(fixed_shaped_domains, copy(fixed_shaped_domain))
         end
-        
-        parent_mask = falses(length(domain))
-        parent_mask[grammar.bytype[grammar.types[rule]]] .= true
-
-        fixed_shaped_domain = grammar.bychildtypes[rule] .& parent_mask .& hole.domain
-        push!(fixed_shaped_domains, fixed_shaped_domain)
-        domain .-= fixed_shaped_domain
     end
     return fixed_shaped_domains
 end
